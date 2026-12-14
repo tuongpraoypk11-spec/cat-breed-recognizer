@@ -15,14 +15,14 @@
 Python, PyTorch, timm, Hugging Face Transformers (CLIP), FastAPI, OpenCV.
 
 ## Cách hoạt động
-1. Mô hình tự huấn luyện dự đoán xác suất trên `[SỐ_LỚP]` giống.
+1. Mô hình tự huấn luyện dự đoán xác suất trên `41` giống.
 2. CLIP so khớp ảnh với mô tả văn bản của từng giống (gồm cả giống mở rộng).
 3. Hai phân phối xác suất được gộp theo trọng số, lấy top-3.
 4. Nếu hai mô hình đồng ý và độ tin cậy ≥ 45% thì kết luận chắc chắn, ngược lại báo khả năng mèo lai.
 
 ## Dữ liệu và kết quả
-- Bộ dữ liệu: `[TÊN DATASET, SỐ ẢNH, SỐ GIỐNG]`
-- Độ chính xác trên tập kiểm tra: `[XX]%`  (điền sau khi bạn kiểm tra lại)
+- Bộ dữ liệu: `[Kaggle, 21573, 41]`
+- Độ chính xác trên tập kiểm tra: `45.7%`  
 
 ## Cài đặt và chạy
 ```bash
