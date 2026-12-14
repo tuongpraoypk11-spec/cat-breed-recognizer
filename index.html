@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhận diện giống mèo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8731a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giống mèo">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐱%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--card:#f4f4f6;--acc:#e8731a;--bar:#e2e2e7;--err:#fde8e8;--errf:#9b1c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#121214;--fg:#f2f2f4;--mut:#9a9aa2;--card:#1d1d21;--acc:#ff9340;--bar:#2c2c32;--err:#3a1c1c;--errf:#ffb4b4}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px;font-size:14px}
+.pick{display:block;width:100%;padding:16px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:17px;font-weight:600;text-align:center;cursor:pointer}
+.pick input{display:none}
+#preview img,#preview video{width:100%;max-height:340px;object-fit:cover;border-radius:14px;margin-top:16px;background:var(--card)}
+#status{text-align:center;color:var(--mut);margin:16px 0}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-top:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.card.err{background:var(--err);color:var(--errf)}
+.card.concl{border-left:4px solid var(--acc)}
+.row{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--bar);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.chip{display:inline-block;margin-top:12px;padding:4px 10px;border-radius:99px;background:var(--bar);font-size:13px}
+ul{margin:0;padding-left:20px}
+small{color:var(--mut);display:block;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>🐱 Nhận diện giống mèo</h1>
+  <p class="sub">Chụp ảnh hoặc quay video (ngắn, dưới 30 giây) một chú mèo.</p>
+  <label class="pick">📷 Chụp / chọn ảnh hoặc video
+    <input id="file" type="file" accept="image/*,video/*">
+  </label>
+  <div id="preview"></div>
+  <div id="status" hidden></div>
+  <div id="out"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const inp = $('#file'), pv = $('#preview'), out = $('#out'), st = $('#status');
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function card(title, cls) {
+  const c = el('div', 'card' + (cls ? ' ' + cls : ''));
+  if (title) c.appendChild(el('h2', '', title));
+  return c;
+}
+
+function render(j) {
+  out.replaceChildren();
+  if (!j.has_cat) {
+    const c = card('Kết quả');
+    c.appendChild(el('div', '', j.explanation || 'Không thấy mèo trong ảnh.'));
+    out.appendChild(c);
+    return;
+  }
+  const b = card('Các giống có khả năng nhất');
+  (j.breeds || []).forEach(x => {
+    const pct = Math.round((x.confidence || 0) * 100);
+    const r = el('div', 'row');
+    r.append(el('span', '', x.name), el('span', '', pct + '%'));
+    const bar = el('div', 'bar'), fill = el('i');
+    fill.style.width = Math.min(100, pct) + '%';
+    bar.appendChild(fill);
+    b.append(r, bar);
+  });
+  if (j.is_likely_mixed) b.appendChild(el('span', 'chip', 'ℹ️ Có thể là mèo lai / chưa chắc chắn'));
+  out.appendChild(b);
+
+  const k = card('Kết luận', 'concl');
+  k.appendChild(el('div', '', j.conclusion || ''));
+  out.appendChild(k);
+
+  if (j.explanation) {
+    const e = card('Giải thích');
+    e.appendChild(el('div', '', j.explanation));
+    out.appendChild(e);
+  }
+  if ((j.features || []).length) {
+    const f = card('Chi tiết phân tích'), ul = el('ul');
+    j.features.forEach(t => ul.appendChild(el('li', '', t)));
+    f.appendChild(ul);
+    out.appendChild(f);
+  }
+  if (j.tips) {
+    const t = card('Gợi ý');
+    t.appendChild(el('div', '', j.tips));
+    out.appendChild(t);
+  }
+  out.appendChild(el('small', '', 'Kết quả mang tính tham khảo, không thay thế ý kiến chuyên gia.'));
+}
+
+inp.addEventListener('change', async () => {
+  const f = inp.files[0];
+  if (!f) return;
+  pv.replaceChildren();
+  out.replaceChildren();
+  const isVid = f.type.startsWith('video/');
+  const m = document.createElement(isVid ? 'video' : 'img');
+  m.src = URL.createObjectURL(f);
+  if (isVid) { m.controls = true; m.muted = true; m.playsInline = true; }
+  pv.appendChild(m);
+  st.textContent = 'Đang phân tích…';
+  st.hidden = false;
+  try {
+    const fd = new FormData();
+    fd.append('file', f);
+    const r = await fetch('/analyze', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || 'Lỗi không xác định');
+    render(j);
+  } catch (e) {
+    out.replaceChildren(card('Lỗi: ' + e.message, 'err'));
+  } finally {
+    st.hidden = true;
+    inp.value = '';
+  }
+});
+</script>
+</body>
+</html>
